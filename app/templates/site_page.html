@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MailLens — Классификация EML</title>
+  <style>
+    :root{
+      --bg:#f6f7fb;
+      --card:#ffffff;
+      --text:#0f172a;
+      --muted:#64748b;
+      --border:#e2e8f0;
+      --shadow:0 10px 30px rgba(15,23,42,.08);
+      --primary:#2563eb;
+      --primary2:#1d4ed8;
+      --success:#16a34a;
+      --danger:#b91c1c;
+      --warning:#b45309;
+      --dark:#0f172a;
+      --code:#0b1220;
+      --chip:#eef2ff;
+      --radius:16px;
+    }
+    *{box-sizing:border-box}
+    body{
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      margin:0;
+      background: radial-gradient(1200px 600px at 20% -10%, #dbeafe 0%, transparent 60%),
+                  radial-gradient(900px 500px at 90% 0%, #e0e7ff 0%, transparent 55%),
+                  var(--bg);
+      color:var(--text);
+      padding:24px;
+    }
+    .container{
+      max-width: 1200px;
+      margin:0 auto;
+    }
+
+    header{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:16px;
+      margin-bottom:18px;
+    }
+    .title{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+    h1{
+      margin:0;
+      font-size:26px;
+      letter-spacing:-.02em;
+    }
+    .subtitle{
+      margin:0;
+      color:var(--muted);
+      font-size:14px;
+      line-height:1.35;
+    }
+
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:8px 12px;
+      border:1px solid var(--border);
+      border-radius:999px;
+      background:rgba(255,255,255,.7);
+      box-shadow:0 6px 18px rgba(15,23,42,.05);
+      font-size:13px;
+      color:var(--muted);
+      white-space:nowrap;
+    }
+    .dot{
+      width:10px;height:10px;border-radius:99px;background:#94a3b8;
+    }
+    .dot.ok{ background: var(--success); }
+    .dot.bad{ background: var(--danger); }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 0.8fr 1.2fr;
+      gap: 20px;
+    }
+    @media (min-width: 960px){
+      .grid{ grid-template-columns: 1.05fr .95fr; align-items:start; }
+    }
+
+    .card{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .card-h{
+      padding:16px 18px;
+      border-bottom:1px solid var(--border);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+    }
+    .card-h h2{
+      margin:0;
+      font-size:15px;
+      letter-spacing:-.01em;
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+    .badge{
+      font-size:12px;
+      padding:6px 10px;
+      border-radius:999px;
+      background:var(--chip);
+      border:1px solid #c7d2fe;
+      color:#3730a3;
+      white-space:nowrap;
+    }
+    .badge.ok{
+      background:#dcfce7;
+      border-color:#bbf7d0;
+      color:#166534;
+    }
+    .badge.warn{
+      background:#ffedd5;
+      border-color:#fed7aa;
+      color:#9a3412;
+    }
+
+    .card-b{
+      padding:16px 18px;
+    }
+
+    .step{
+      display:flex;
+      gap:12px;
+      align-items:flex-start;
+    }
+    .step-num{
+      width:26px;height:26px;
+      border-radius:10px;
+      display:grid;
+      place-items:center;
+      background:#eef2ff;
+      border:1px solid #c7d2fe;
+      color:#3730a3;
+      font-weight:700;
+      font-size:13px;
+      flex:0 0 auto;
+      margin-top:1px;
+    }
+    .step-title{
+      margin:0;
+      font-weight:650;
+      font-size:14px;
+    }
+    .step-desc{
+      margin:6px 0 0 0;
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.4;
+    }
+
+    .field{
+      margin-top:12px;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+    }
+    .label{
+      font-size:12px;
+      color:var(--muted);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:8px;
+    }
+    .help{
+      font-size:12px;
+      color:var(--muted);
+    }
+
+    .filebox{
+      border:1px dashed #cbd5e1;
+      background: #f8fafc;
+      border-radius:14px;
+      padding:12px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+    }
+    .filebox strong{ font-size:13px; }
+    .filemeta{
+      display:flex;
+      flex-direction:column;
+      gap:2px;
+      min-width:0;
+    }
+    .filemeta span{
+      color:var(--muted);
+      font-size:12px;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      white-space:nowrap;
+      max-width: 520px;
+    }
+    input[type="file"]{
+      width: 260px;
+      max-width: 100%;
+    }
+
+    .actions{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      margin-top:14px;
+    }
+
+    .btn{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+      border:none;
+      border-radius:999px;
+      padding:10px 16px;
+      font-size:14px;
+      font-weight:650;
+      cursor:pointer;
+      background:var(--primary);
+      color:white;
+      transition: transform .03s ease, background .15s ease;
+      user-select:none;
+    }
+    .btn:hover{ background:var(--primary2); }
+    .btn:active{ transform: scale(.99); }
+    .btn.secondary{
+      background:#334155;
+    }
+    .btn.secondary:hover{ background:#1f2937; }
+    .btn.ghost{
+      background:transparent;
+      border:1px solid var(--border);
+      color:var(--text);
+    }
+    .btn.ghost:hover{ background:#f1f5f9; }
+    .btn:disabled{
+      opacity:.55;
+      cursor:default;
+      transform:none;
+    }
+
+    .status{
+      margin-top:12px;
+      font-size:13px;
+      color:var(--muted);
+      display:flex;
+      align-items:flex-start;
+      gap:10px;
+      line-height:1.35;
+    }
+    .status strong{ color:var(--text); }
+    .status.ok{ color:#166534; }
+    .status.bad{ color:var(--danger); }
+    .status.warn{ color:var(--warning); }
+
+    .resultsWrap{
+      margin-top:16px;
+      display:none;
+      gap:12px;
+    }
+    .table{
+      width:100%;
+      border-collapse:collapse;
+      border:1px solid var(--border);
+      border-radius:14px;
+      overflow:hidden;
+      table-layout: fixed; 
+    }
+    .table th, .table td{
+      padding:10px 12px;
+      border-bottom:1px solid var(--border);
+      font-size:13px;
+      text-align:left;
+      vertical-align:top;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+    .table th{
+      background:#f8fafc;
+      color:#334155;
+      font-weight:700;
+      font-size:12px;
+      text-transform:uppercase;
+      letter-spacing:.04em;
+    }
+    /* Файл — узкая колонка */
+    .table th:nth-child(1),
+    .table td:nth-child(1){
+    width: 140px;          /* подстрой: 140–220 */
+    max-width: 180px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    }
+
+    /* Чтобы остальные колонки не сжимались слишком сильно */
+    .table{
+    table-layout: fixed;
+    }
+    .kpi{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      background:#f8fafc;
+      font-size:12px;
+      color:#334155;
+      white-space:nowrap;
+    }
+    .mono{
+      margin-top:12px;
+      padding:14px;
+      background:var(--code);
+      color:#e5e7eb;
+      border-radius:14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size:12.5px;
+      white-space:pre-wrap;
+      max-height:260px;
+      overflow:auto;
+      display:none;
+      border:1px solid rgba(148,163,184,.25);
+    }
+
+    .footerHint{
+      margin-top:10px;
+      color:var(--muted);
+      font-size:12px;
+    }
+    code{
+      background:#f1f5f9;
+      border:1px solid var(--border);
+      padding:2px 6px;
+      border-radius:8px;
+      font-size:12px;
+    }
+  </style>
+</head>
+
+<body>
+<div class="container">
+  <header>
+    <div class="title">
+      <h1>MailLens — классификация писем</h1>
+      <p class="subtitle">
+        1) Сначала загрузите датасет: <code>labels.xlsx</code> + папку <code>mails/</code>.<br/>
+        2) Затем загрузите письма <code>.eml</code> для классификации и скачайте результат.
+      </p>
+    </div>
+
+    <div class="pill" title="Классификация включается только после загрузки датасета">
+      <span class="dot" id="dsDot"></span>
+      <span id="dsPillText">Датасет не загружен</span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- Left: Dataset -->
+    <section class="card">
+      <div class="card-h">
+        <h2>📦 Шаг 1 — Загрузка датасета</h2>
+        <span class="badge warn" id="dsBadge">нужно загрузить</span>
+      </div>
+      <div class="card-b">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div>
+            <p class="step-title">Выберите <code>labels.xlsx</code></p>
+            <p class="step-desc">
+              В XLSX должны быть колонки: <b>«Название категории»</b> и <b>«Описание»</b>.
+            </p>
+
+            <div class="field">
+              <div class="filebox">
+                <div class="filemeta">
+                  <strong>Файл с категориями</strong>
+                  <span id="xlsxMeta">Не выбран</span>
+                </div>
+                <input type="file" id="labelsXlsx" accept=".xlsx,.xls" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="height:14px;"></div>
+
+        <div class="step">
+          <div class="step-num">2</div>
+          <div>
+            <p class="step-title">Выберите папку <code>mails/</code></p>
+            <p class="step-desc">
+              Внутри: подпапки = категории, файлы <code>.eml</code> = примеры писем.
+            </p>
+
+            <div class="field">
+              <div class="filebox">
+                <div class="filemeta">
+                  <strong>Папка с примерами</strong>
+                  <span id="mailsMeta">Не выбрана</span>
+                </div>
+                <input type="file" id="mailsFolder" webkitdirectory multiple />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn secondary" id="datasetBtn" type="button">📦 Загрузить датасет</button>
+          <button class="btn ghost" id="resetBtn" type="button" title="Сброс состояния (локально в браузере)">
+            ♻ Сбросить
+          </button>
+        </div>
+
+        <div class="status" id="datasetStatus">
+          <span>Подсказка:</span>
+          <span>после загрузки датасета кнопка классификации станет активной.</span>
+        </div>
+
+        <div class="footerHint">
+          Примечание: датасет хранится в памяти сервера до перезапуска процесса.
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Upload EML -->
+    <section class="card">
+      <div class="card-h">
+        <h2>📤 Шаг 2 — Классификация писем</h2>
+        <span class="badge" id="clsBadge">ожидает датасет</span>
+      </div>
+      <div class="card-b">
+        <div class="field">
+          <div class="label">
+            <span>Выберите письма <code>.eml</code></span>
+            <span class="help" id="emlMeta">Не выбрано</span>
+          </div>
+
+          <div class="filebox">
+            <div class="filemeta">
+              <strong>EML файлы</strong>
+              <span id="emlNames">—</span>
+            </div>
+            <input type="file" id="files" name="files" accept=".eml" multiple />
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn" id="uploadBtn" type="button" disabled>🚀 Классифицировать</button>
+          <button class="btn secondary" id="exportCsvBtn" type="button" disabled>⬇ CSV</button>
+          <button class="btn secondary" id="exportJsonlBtn" type="button" disabled>⬇ JSONL</button>
+          <button class="btn ghost" id="toggleJsonBtn" type="button" disabled>🧾 Показать JSON</button>
+        </div>
+
+        <div class="status" id="status">
+          <span>Статус:</span>
+          <span>сначала загрузите датасет слева.</span>
+        </div>
+
+        <div class="resultsWrap" id="resultsWrap">
+          <div class="kpi" id="kpi"></div>
+
+          <table class="table" id="resultsTable">
+            <thead>
+              <tr>
+                <th>Файл</th>
+                <th>Тема</th>
+                <th>Категория</th>
+                <th>Score</th>
+                <th>Not defined</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+
+          <div class="mono" id="resultsJson"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+  // ---------- helpers ----------
+  const $ = (id) => document.getElementById(id);
+
+  function setStatus(el, kind, text) {
+    el.classList.remove("ok","bad","warn");
+    if (kind) el.classList.add(kind);
+    el.innerHTML = text;
+  }
+
+  function shortList(names, max=3) {
+    if (!names.length) return "—";
+    if (names.length <= max) return names.join(", ");
+    return names.slice(0, max).join(", ") + ` и ещё ${names.length - max}`;
+  }
+
+  // ---------- elements ----------
+  const dsDot = $("dsDot");
+  const dsPillText = $("dsPillText");
+  const dsBadge = $("dsBadge");
+  const clsBadge = $("clsBadge");
+
+  const labelsXlsx = $("labelsXlsx");
+  const mailsFolder = $("mailsFolder");
+  const datasetBtn = $("datasetBtn");
+  const resetBtn = $("resetBtn");
+  const datasetStatus = $("datasetStatus");
+  const xlsxMeta = $("xlsxMeta");
+  const mailsMeta = $("mailsMeta");
+
+  const filesInput = $("files");
+  const uploadBtn = $("uploadBtn");
+  const exportCsvBtn = $("exportCsvBtn");
+  const exportJsonlBtn = $("exportJsonlBtn");
+  const toggleJsonBtn = $("toggleJsonBtn");
+
+  const statusEl = $("status");
+  const resultsWrap = $("resultsWrap");
+  const resultsTableBody = $("resultsTable").querySelector("tbody");
+  const resultsJson = $("resultsJson");
+  const kpi = $("kpi");
+  const emlMeta = $("emlMeta");
+  const emlNames = $("emlNames");
+
+  let lastFiles = null;
+  let lastResults = null;
+  let datasetReady = false;
+
+  function applyDatasetState(ready, detailsText="") {
+    datasetReady = ready;
+
+    dsDot.classList.toggle("ok", ready);
+    dsDot.classList.toggle("bad", !ready);
+    dsPillText.textContent = ready ? "Датасет загружен" : "Датасет не загружен";
+
+    dsBadge.textContent = ready ? "готово" : "нужно загрузить";
+    dsBadge.className = "badge " + (ready ? "ok" : "warn");
+
+    clsBadge.textContent = ready ? "готово к классификации" : "ожидает датасет";
+    clsBadge.className = "badge " + (ready ? "ok" : "");
+
+    uploadBtn.disabled = !ready;
+    toggleJsonBtn.disabled = !(ready && lastResults);
+    exportCsvBtn.disabled = !(ready && lastFiles);
+    exportJsonlBtn.disabled = !(ready && lastFiles);
+
+    if (!ready) {
+      setStatus(statusEl, "warn", "<span>Статус:</span><span>сначала загрузите датасет слева.</span>");
+    } else if (detailsText) {
+      setStatus(statusEl, "", `<span>Статус:</span><span>${detailsText}</span>`);
+    } else {
+      setStatus(statusEl, "", "<span>Статус:</span><span>датасет готов. Выберите EML файлы справа.</span>");
+    }
+  }
+
+  // ---------- file meta UI ----------
+  labelsXlsx.addEventListener("change", () => {
+    const f = labelsXlsx.files?.[0];
+    xlsxMeta.textContent = f ? `${f.name} (${Math.round(f.size/1024)} KB)` : "Не выбран";
+  });
+
+  mailsFolder.addEventListener("change", () => {
+    const n = mailsFolder.files?.length || 0;
+    mailsMeta.textContent = n ? `Выбрано файлов: ${n}` : "Не выбрана";
+  });
+
+  filesInput.addEventListener("change", () => {
+    const files = Array.from(filesInput.files || []);
+    lastFiles = files.length ? filesInput.files : null;
+
+    emlMeta.textContent = files.length ? `Выбрано: ${files.length}` : "Не выбрано";
+    emlNames.textContent = files.length ? shortList(files.map(f => f.name), 4) : "—";
+
+    exportCsvBtn.disabled = !(datasetReady && lastFiles);
+    exportJsonlBtn.disabled = !(datasetReady && lastFiles);
+  });
+
+  // ---------- dataset upload ----------
+  datasetBtn.addEventListener("click", async () => {
+    const xlsx = labelsXlsx.files?.[0];
+    const mails = mailsFolder.files;
+
+    if (!xlsx) {
+      setStatus(datasetStatus, "bad", "<strong>Ошибка:</strong> выберите <code>labels.xlsx</code>.");
+      return;
+    }
+    if (!mails || mails.length === 0) {
+      setStatus(datasetStatus, "bad", "<strong>Ошибка:</strong> выберите папку <code>mails/</code> (должны быть .eml внутри).");
+      return;
+    }
+
+    const fd = new FormData();
+    fd.append("labels_xlsx", xlsx);
+    for (const f of mails) fd.append("mails", f);
+
+    datasetBtn.disabled = true;
+    setStatus(datasetStatus, "", "Загружаю датасет…");
+
+    try {
+      const resp = await fetch("/upload-dataset", { method: "POST", body: fd });
+      if (!resp.ok) throw new Error(await resp.text());
+      const data = await resp.json();
+
+      setStatus(datasetStatus, "ok",
+        `<strong>Готово:</strong> labels=${data.labels_count}, examples_total=${data.examples_total}. Теперь можно классифицировать письма справа.`
+      );
+
+      // сохраняем только флаг для UX (сервер всё равно в памяти)
+      sessionStorage.setItem("dataset_ready", "1");
+      applyDatasetState(true, `датасет загружен: labels=${data.labels_count}, examples=${data.examples_total}`);
+    } catch (e) {
+      console.error(e);
+      applyDatasetState(false);
+      setStatus(datasetStatus, "bad", "<strong>Ошибка загрузки датасета:</strong> " + e.message);
+    } finally {
+      datasetBtn.disabled = false;
+    }
+  });
+
+  resetBtn.addEventListener("click", () => {
+    sessionStorage.removeItem("dataset_ready");
+    lastFiles = null;
+    lastResults = null;
+
+    resultsWrap.style.display = "none";
+    resultsJson.style.display = "none";
+    resultsJson.textContent = "";
+    resultsTableBody.innerHTML = "";
+    kpi.textContent = "";
+
+    filesInput.value = "";
+    emlMeta.textContent = "Не выбрано";
+    emlNames.textContent = "—";
+    exportCsvBtn.disabled = true;
+    exportJsonlBtn.disabled = true;
+    toggleJsonBtn.disabled = true;
+
+    applyDatasetState(false);
+    setStatus(datasetStatus, "", "Сброшено. Загрузите датасет заново.");
+  });
+
+  // ---------- classify ----------
+  uploadBtn.addEventListener("click", async () => {
+    const files = filesInput.files;
+    if (!files || files.length === 0) {
+      setStatus(statusEl, "bad", "<strong>Ошибка:</strong> выберите хотя бы один .eml файл.");
+      return;
+    }
+
+    uploadBtn.disabled = true;
+    exportCsvBtn.disabled = true;
+    exportJsonlBtn.disabled = true;
+    toggleJsonBtn.disabled = true;
+    resultsWrap.style.display = "none";
+    resultsJson.style.display = "none";
+
+    setStatus(statusEl, "", "Классифицирую…");
+
+    const fd = new FormData();
+    for (const f of files) fd.append("files", f);
+
+    try {
+      const resp = await fetch("/upload-eml", { method: "POST", body: fd });
+      if (!resp.ok) throw new Error(await resp.text());
+      const data = await resp.json();
+      const rows = data.files || [];
+
+      lastResults = rows;
+
+      // KPI
+      const notDefinedCount = rows.filter(r => r.not_defined).length;
+      kpi.textContent = `Результат: ${rows.length} писем · Not defined: ${notDefinedCount}`;
+
+      // Table
+      resultsTableBody.innerHTML = "";
+      for (const r of rows) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${(r.filename ?? "")}</td>
+          <td>${(r.title ?? "")}</td>
+          <td><b>${(r.best_label ?? "")}</b></td>
+          <td>${(r.score ?? "")}</td>
+          <td>${(r.not_defined ?? "")}</td>
+        `;
+        resultsTableBody.appendChild(tr);
+      }
+
+      // JSON
+      resultsJson.textContent = JSON.stringify(rows, null, 2);
+
+      resultsWrap.style.display = "grid";
+      setStatus(statusEl, "ok", "<strong>Готово!</strong> Ниже результаты. Можно скачать CSV/JSONL.");
+
+      exportCsvBtn.disabled = false;
+      exportJsonlBtn.disabled = false;
+      toggleJsonBtn.disabled = false;
+    } catch (e) {
+      console.error(e);
+      setStatus(statusEl, "bad", "<strong>Ошибка:</strong> " + e.message);
+    } finally {
+      uploadBtn.disabled = !datasetReady;
+    }
+  });
+
+  // ---------- export ----------
+  async function downloadResult(format) {
+    if (!lastFiles) {
+      alert("Сначала выберите письма и выполните классификацию");
+      return;
+    }
+    const fd = new FormData();
+    for (const f of lastFiles) fd.append("files", f);
+
+    const resp = await fetch(`/upload-eml?export=${format}`, { method: "POST", body: fd });
+    if (!resp.ok) {
+      alert("Ошибка при выгрузке");
+      return;
+    }
+
+    const blob = await resp.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = format === "csv" ? "classification_results.csv" : "classification_results.jsonl";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  exportCsvBtn.addEventListener("click", () => downloadResult("csv"));
+  exportJsonlBtn.addEventListener("click", () => downloadResult("jsonl"));
+
+  toggleJsonBtn.addEventListener("click", () => {
+    const show = resultsJson.style.display !== "block";
+    resultsJson.style.display = show ? "block" : "none";
+    toggleJsonBtn.textContent = show ? "🧾 Скрыть JSON" : "🧾 Показать JSON";
+  });
+
+  // ---------- initial state ----------
+  // (сервер всё равно может перезапуститься — это только UX-флажок)
+  applyDatasetState(sessionStorage.getItem("dataset_ready") === "1");
+</script>
+</body>
+</html>

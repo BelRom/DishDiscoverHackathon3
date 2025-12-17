@@ -1,0 +1,30 @@
+services:
+  maillens_api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: maillens:latest
+    container_name: maillens-api
+
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+    ports:
+      - "8000:8000"
+
+    environment:
+      PYTHONUNBUFFERED: "1"
+      HF_HOME: /app/cache/huggingface
+
+    volumes:
+      # HF cache (не модель!)
+      - model_cache:/app/cache
+      # runtime-артефакты (вложения писем)
+      - attachments:/app/attachments
+
+    restart: unless-stopped
+    # --- GPU (включай, когда нужно) ---
+    gpus: all
+
+volumes:
+  model_cache:
+  attachments:

@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.env
+
+# HuggingFace / cache
+cache/
+attachments/
+
+# Models
+models/
+
+# Docker
+*.tar
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/
